@@ -1,62 +1,83 @@
 # GLM Worker · Windows 中文版
 
-让 Codex 负责规划和验收，让国内智谱 GLM-5.3-Flash 通过 Claude Code 处理指定的编程子任务。适合整理代码、起草测试和生成候选改动。GLM 不能直接执行命令或写入项目。
+GLM Worker 是一个 Codex 技能。你在 Codex 里提出需求，Codex 负责拆分任务和检查结果，Claude Code 负责把指定的编程任务交给国内智谱 GLM-5.3-Flash。GLM 可以整理代码、起草测试、提出修改建议，不能直接执行命令或改写项目。
 
-[下载 Windows 安装包](https://github.com/Orla-see/glm-worker/releases/latest) · [智谱接入说明](https://docs.bigmodel.cn/cn/coding-plan/tool/claude) · [Codex 技能说明](https://developers.openai.com/codex/skills/)
+**两种安装方式任选一种，安装结果相同。** 想让 Codex 帮你启动向导，选方式 A。想自己下载安装包，选方式 B。
 
-## 在 Codex 里一句话安装
+## 1. 安装前准备
 
-在 **Windows 本机 Codex** 新建对话，复制这一行。
+两种方式都需要以下环境。使用自己的 Windows 普通账号即可，安装器不会自动安装缺少的软件。
+
+| 准备项 | 如何确认 |
+|---|---|
+| Windows 10/11 和 Codex | 能在本机打开 Codex、创建对话并使用技能 |
+| [Python 3.10 或更新版本](https://www.python.org/downloads/windows/) | 在终端运行 `python --version` 查看版本，再运行 `python -m tkinter`。弹出窗口说明图形组件可用 |
+| [Claude Code](https://code.claude.com/docs/en/setup) | 运行 `claude --version` 能看到版本号。安装器需要找到 `claude.exe`，建议使用官方原生安装版 |
+| [国内智谱 Coding Plan](https://bigmodel.cn/) | 在「个人编程套餐 → 套餐概览」创建套餐专用 API Key，确认套餐支持 GLM-5.3-Flash |
+
+本工具无需 Claude 会员、额外的 Python 包或 OpenAI API Key。当前仅支持国内智谱接口。请按[智谱的 Claude Code 接入说明](https://docs.bigmodel.cn/cn/coding-plan/tool/claude)在套餐允许的编程场景下使用。
+
+> **密钥只在可信的本机弹窗中输入。** 不要发到 Codex 对话、命令行或 GitHub。
+
+## 2. 选择一种方式启动安装
+
+| | 方式 A · 让 Codex 安装 | 方式 B · 手动下载安装包 |
+|---|---|---|
+| 从哪里开始 | Windows 本机的 Codex 对话 | [GitHub 最新发行版](https://github.com/Orla-see/glm-worker/releases/latest) |
+| 如何启动 | 发送下方安装请求 | 解压后双击 `install.cmd` |
+| 如何确认选项 | 在桌面弹窗中选择「是」或「否」 | 在命令窗口输入 `y` 或 `n` 并回车，密钥另用弹窗输入 |
+
+### 方式 A · 让 Codex 安装
+
+在本机 Codex 新建对话，发送以下内容。
 
 ```text
 帮我安装 https://github.com/Orla-see/glm-worker
 ```
 
-**给执行安装的 Codex**　这是一个带配置向导的技能。获取完整仓库，阅读 [AGENTS.md](AGENTS.md) 中的安装步骤，检查环境和源码后在仓库根目录运行 `python -I -B -X utf8 setup.py codex`。仅复制技能子目录会缺少 Claude Code 路径和本机凭据配置。请勿在聊天中索取密钥。
+按需批准下载仓库和启动本机向导。看到 Claude Code 路径确认窗口后，直接进入第 3 步。
 
-你会看到本机弹窗，依次确认 Claude Code 路径、首次录入智谱套餐密钥、选择是否启用全局分工，以及是否联网自检。已保存普通凭据时跳过密钥输入。安装后新开对话。
+如果 Codex 只给出文字说明，可以补充「请按仓库的 AGENTS.md 获取完整项目，在 Windows 桌面启动 setup.py codex 向导」。如果当前环境无法弹窗，改用方式 B。
 
-这是一条给 Codex 的自然语言请求。是否能直接启动取决于本机执行和联网权限，系统可能要求批准。若只收到安装说明，可补充「请按仓库 README 的 Codex 安装步骤，在我的 Windows 桌面启动 setup.py codex 向导」。没有桌面或无法启动时，使用下方双击安装方式。
+安装向导的执行步骤见 [Codex 安装指引](AGENTS.md)。
 
-## 安装前
+### 方式 B · 手动下载安装包
 
-使用自己的 Windows 普通用户账号。无需管理员权限。准备以下环境。
+1. 打开 [GitHub 最新发行版](https://github.com/Orla-see/glm-worker/releases/latest)，展开 **Assets**。
+2. 下载文件名以 `glm-worker-windows-` 开头的 ZIP 安装包。核对发布者和 `SHA256SUMS.txt` 中的校验值，然后完整解压。
+3. 打开解压后的 `glm-worker` 文件夹，双击 **install.cmd**。看到 Claude Code 路径后，进入第 3 步。
 
-| 需要 | 检查方式 |
-|---|---|
-| Windows 10/11 和支持用户技能的 Codex | 在 Codex 中可以选择技能 |
-| [Python](https://www.python.org/downloads/windows/) 3.10+，含 Tkinter | 在终端运行 `python --version` 和 `python -m tkinter`，后者应弹出窗口 |
-| [Claude Code](https://code.claude.com/docs/en/setup) | 运行 `claude --version`，需有可执行的 `claude.exe`。推荐当前官方原生版本 |
-| 国内智谱 Coding Plan | 在[智谱平台](https://bigmodel.cn/)的个人编程套餐概览创建套餐专用 API Key，确认可用 GLM-5.3-Flash |
+保留解压目录，后续自检和卸载会用到里面的脚本。
 
-安装器不会自动下载软件。无需另装 Python 包、购买 Claude 会员或提供 OpenAI API Key 给本工具。使用 Codex 本身需要相应账号权限。当前仅支持国内接口，不支持海外 Z.ai 或自建代理。请遵守套餐条款，在支持的编程场景下使用。
+## 3. 完成安装向导
 
-## 双击安装
+无论选 A 还是 B，按以下顺序完成确认。
 
-1. 从 Releases 下载 ZIP，解压到本地目录。核对发布者和校验值。请勿直接在压缩包里运行。
-2. 双击 **install.cmd**。核对显示的 Claude Code 路径是否来自你的可信安装。无误后输入 `y` 回车。路径陌生则退出检查。
-3. 首次安装在本地弹窗输入自己的套餐密钥，点击确定。已有同名普通凭据会直接复用，不会弹窗。取消输入会停止安装。
-4. 选择是否启用全局自动分工。首次默认 **否**，直接回车仅安装技能。选择 **y** 会在全局 AGENTS.md 追加带标记的分工规则，适用于所有项目。只希望按需调用或常处理保密项目时，建议选择否。
-5. 选择是否联网自检。默认发送一道算术题，不带文件，会消耗少量智谱额度。看到 `Probe OK` 表示收到预期答案。选择 n 可跳过。安装后新开 Codex 会话，必要时重启 Codex。
+| 顺序 | 提示 | 如何选择 |
+|---|---|---|
+| 1 | 确认 Claude Code 路径 | 确认显示的是自己安装的 `claude.exe` 后选「是」。路径陌生时选「否」退出检查 |
+| 2 | 输入智谱密钥 | 在本机弹窗中输入套餐 API Key。已有同名 Windows 普通凭据时会跳过，取消输入会停止安装 |
+| 3 | 启用全局自动分工 | 首次默认「否」，需要时手动指定 `$glm-worker`。选「是」会让 Codex 在所有项目中默认将适合委派且允许外发的编程任务交给 GLM |
+| 4 | 联网自检 | 建议选「是」。向智谱发送一道算术题，不带项目文件，消耗少量套餐额度 |
 
-### 第一次使用
+看到 **安装完成** 表示技能文件已安装。看到 **`Probe OK`** 表示模型连接也已验证。跳过自检或自检失败时，可在下方「自检、升级与卸载」中查看复查方法。
 
-在 Codex 输入以下示例，先用虚构代码验证流程。
+## 4. 在 Codex 中试用
 
-> 用 $glm-worker 给 Python 函数 def twice(n): return n * 2 起草三个边界测试。允许把这个示例发给国内智谱。请你检查断言后再回答。
+新开一个 Codex 对话，必要时重启 Codex。先用下面的示例试一次，无需发送项目代码。
 
-启用自动分工后，对适合委派且允许外发的工作可省略技能名。它依赖 Codex 遵循指令，不强制拦截每条消息。简单计算优先交给本地脚本。用量报告显示 Claude Code 返回的输入、输出和缓存 Token，不代表套餐扣费或 GPT 节省量。实际额度请看智谱后台。
+```text
+用 $glm-worker 为 Python 函数 def twice(n): return n * 2 起草三个边界测试。
+允许把这个示例发给国内智谱。请检查断言后再回答。
+```
 
-## 密钥与代码的边界
+启用自动分工后，适合委派的任务可以省略技能名。Codex 会根据任务和项目指令判断是否调用 GLM，简单计算优先用本地脚本处理。
 
-- 星号只遮挡显示。请仅在可信本机的安装弹窗输入。不要将密钥发到聊天、工单、命令参数、项目文件或截图。若使用复制粘贴，请注意剪贴板历史和同步。
-- 密钥存入当前用户的 Windows **普通凭据**，名称为 `GLM_CODING_PLAN`。工具不把密钥写入安装文件、命令参数或全局环境变量。运行时 Python 会读取明文，通过子进程环境传给 Claude Code。相同登录身份下的程序可能读取凭据，具备相应权限的程序也可能查看进程内存或环境。只在可信设备使用。详见 [Microsoft 凭据读取说明](https://learn.microsoft.com/en-us/windows/win32/api/wincred/nf-wincred-credreadw)。
-- 可以不在安装器输入。先到控制面板 → 凭据管理器 → Windows 凭据 → **添加普通凭据**，地址填 `GLM_CODING_PLAN`，用户名填 `glm`，密码填套餐密钥。不要选择域密码。
-- 更换密钥时在凭据管理器中编辑该记录，运行 **doctor.cmd** 测试。怀疑泄露时先在智谱后台撤销旧密钥。
-- 指定文件的相对路径、文本和任务会经 Claude Code 发往 `https://open.bigmodel.cn/api/anthropic`。仅发送获准外发的最少内容。过滤器只能识别部分敏感信息。请在本地先脱敏。使用独立临时配置和工作目录，禁用内置工具和会话保存，不能替代系统级安全隔离。
-- 限当前工作目录内明确指定的 UTF-8 文本。单文件最多 300000 字节，请求最多 320000 字符，默认只回传前 1200 个字符。详细参数见 [SKILL.md](glm-worker/SKILL.md)。候选结果必须审查后再应用。
+用量报告显示 Claude Code 返回的输入、输出和缓存 Token。实际套餐消耗请看智谱后台，无法仅凭这份报告推算节省了多少 GPT Token。
 
 ## 自检、升级与卸载
+
+通过方式 A 安装且手边没有脚本时，可从[最新发行版](https://github.com/Orla-see/glm-worker/releases/latest)下载并解压安装包，直接运行下表中的脚本，无需先重装。
 
 | 操作 | 方法 |
 |---|---|
@@ -67,7 +88,16 @@
 
 技能默认安装到 `%USERPROFILE%\.agents\skills\glm-worker`。分工段写入 `%CODEX_HOME%\AGENTS.md`，未设置时为 `%USERPROFILE%\.codex\AGENTS.md`。保留原有 UTF-8 内容。存在 AGENTS.override.md 时，请确认实际加载的规则。原 Claude Code 配置不变。
 
-### 常见问题
+## 密钥保存与代码外发范围
+
+- 星号只遮挡显示。请仅在可信本机的安装弹窗输入。不要将密钥发到聊天、工单、命令参数、项目文件或截图。若使用复制粘贴，请注意剪贴板历史和同步。
+- 密钥存入当前用户的 Windows **普通凭据**，名称为 `GLM_CODING_PLAN`。工具不把密钥写入安装文件、命令参数或全局环境变量。运行时 Python 会读取明文，通过子进程环境传给 Claude Code。相同登录身份下的程序可能读取凭据，具备相应权限的程序也可能查看进程内存或环境。只在可信设备使用。详见 [Microsoft 凭据读取说明](https://learn.microsoft.com/en-us/windows/win32/api/wincred/nf-wincred-credreadw)。
+- 如需提前保存密钥，可在安装前进入控制面板 → 凭据管理器 → Windows 凭据 → **添加普通凭据**，地址填 `GLM_CODING_PLAN`，用户名填 `glm`，密码填套餐密钥。不要选择域密码。
+- 更换密钥时在凭据管理器中编辑该记录，运行 **doctor.cmd** 测试。怀疑泄露时先在智谱后台撤销旧密钥。
+- 指定文件的相对路径、文本和任务会经 Claude Code 发往 `https://open.bigmodel.cn/api/anthropic`。仅发送获准外发的最少内容。过滤器只能识别部分敏感信息。请在本地先脱敏。使用独立临时配置和工作目录，禁用内置工具和会话保存，不能替代系统级安全隔离。
+- 限当前工作目录内明确指定的 UTF-8 文本。单文件最多 300000 字节，请求最多 320000 字符，默认只回传前 1200 个字符。详细参数见 [SKILL.md](glm-worker/SKILL.md)。候选结果必须审查后再应用。
+
+## 常见问题
 
 - **找不到 Python**　检查 PATH 和 Windows 应用执行别名。推荐安装包含 Tcl/Tk 的 Python 官方发行版，重开终端。
 - **找不到 Claude Code**　检查原生程序或 npm 安装目录是否在 PATH。单独的脚本别名不够。程序移动后重新安装技能。
