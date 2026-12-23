@@ -26,6 +26,25 @@ def yes(prompt, default=False):
     return answer in ("y", "yes") or (not answer and default)
 
 
+def desktop_question(prompt, default=False):
+    """Codex can launch a process without a usable terminal."""
+    try:
+        import tkinter as tk
+        from tkinter import messagebox
+        root = tk.Tk()
+    except (ImportError, RuntimeError, OSError) as exc:
+        raise SystemExit("请安装含 Tk 的 Python，并从本机 Windows 桌面运行。") from exc
+    except Exception as exc:
+        raise SystemExit("无法启动本机窗口，请在 Windows 桌面运行 install.cmd。") from exc
+    try:
+        root.withdraw()
+        root.attributes("-topmost", True)
+        return messagebox.askyesno("GLM Worker · Codex 安装向导", prompt, parent=root,
+                                   default="yes" if default else "no")
+    finally:
+        root.destroy()
+
+
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 
@@ -111,7 +130,7 @@ def main():
     dest = Path.home()/".agents/skills/glm-worker"
     home = Path(os.environ.get("CODEX_HOME") or Path.home()/".codex").resolve()
     rules = home/"AGENTS.md"
-    mode = sys.argv[1]
+    mode = sys.argv[1] if len(sys.argv) == 2 else ""
     if mode == "uninstall":
         if yes("删除本工具安装的文件和原样分工段？"):
             uninstall(dest, rules)
@@ -127,26 +146,32 @@ def main():
         if yes("向智谱发送无文件算术测试，消耗少量额度？"):
             probe(dest)
         return
-    if mode != "install":
-        sys.exit("install | doctor | uninstall")
+    if mode not in ("install", "codex"):
+        sys.exit("install | codex | doctor | uninstall")
     legacy = home/"skills/glm-worker"
     if legacy.exists() and legacy.resolve() != dest.resolve():
         sys.exit("发现另一份同名技能，请先备份并将旧版移出技能目录：" + str(legacy))
     old = check(dest)
     cli = host.find_cli()
     print("安装位置", dest, "\n检测到 Claude Code", cli)
-    if not yes("确认是可信的 Claude Code，并允许它使用你的智谱套餐凭据？"):
+    ask = desktop_question if mode == "codex" else yes
+    heading = "更新已有技能" if old else "安装技能"
+    if not ask(f"{heading}到 {dest}\n\nClaude Code 程序\n{cli}\n\n确认程序可信，并允许它使用你的智谱套餐凭据？"):
         sys.exit("已取消。")
     host.check_cli(cli)
     host.enroll()
     if (home/"AGENTS.override.md").is_file():
         print("存在 AGENTS.override.md，可能优先加载该文件，请手动核对。")
-    auto = yes("允许在全局 AGENTS.md 启用自动分工，将获准的编程片段发给国内智谱？",
+    auto = ask("允许在全局 AGENTS.md 启用自动分工，将获准的编程片段发给国内智谱？\n选择否只保留手动调用，并移除此安装器的自动分工段。",
                bool(old and rules.exists() and BLOCK in rules.read_bytes()))
     update(dest, rules, cli, auto)
+    check(dest)
+    print("自动分工规则段已写入" if auto else "未启用本安装器的自动分工规则")
     print("安装完成。请新开 Codex 会话，输入 $glm-worker 使用。")
-    if yes("向智谱发送无文件算术测试，消耗少量额度？", True):
+    if ask("安装已完成。向智谱发送无文件算术测试，消耗少量额度？", True):
         probe(dest)
+    else:
+        print("跳过联网测试，尚未验证模型连接。")
 
 
 if __name__ == "__main__":

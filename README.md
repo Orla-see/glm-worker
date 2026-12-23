@@ -4,6 +4,20 @@
 
 [下载 Windows 安装包](https://github.com/Orla-see/glm-worker/releases/latest) · [智谱接入说明](https://docs.bigmodel.cn/cn/coding-plan/tool/claude) · [Codex 技能说明](https://developers.openai.com/codex/skills/)
 
+## 在 Codex 里一句话安装
+
+在 **Windows 本机 Codex** 新建对话，复制这一行。
+
+```text
+帮我安装 https://github.com/Orla-see/glm-worker
+```
+
+**给执行安装的 Codex**　这是一个带配置向导的技能。获取完整仓库，阅读 [AGENTS.md](AGENTS.md) 中的安装步骤，检查环境和源码后在仓库根目录运行 `python -I -B -X utf8 setup.py codex`。仅复制技能子目录会缺少 Claude Code 路径和本机凭据配置。请勿在聊天中索取密钥。
+
+你会看到本机弹窗，依次确认 Claude Code 路径、首次录入智谱套餐密钥、选择是否启用全局分工，以及是否联网自检。已保存普通凭据时跳过密钥输入。安装后新开对话。
+
+这是一条给 Codex 的自然语言请求。是否能直接启动取决于本机执行和联网权限，系统可能要求批准。若只收到安装说明，可补充「请按仓库 README 的 Codex 安装步骤，在我的 Windows 桌面启动 setup.py codex 向导」。没有桌面或无法启动时，使用下方双击安装方式。
+
 ## 安装前
 
 使用自己的 Windows 普通用户账号。无需管理员权限。准备以下环境。

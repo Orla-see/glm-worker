@@ -78,6 +78,41 @@ class InstallTest(unittest.TestCase):
                 setup.host.enroll()
             self.assertEqual(ask.call_args.kwargs["show"], "*")
 
+    def run_codex(self, answers):
+        with patch.object(Path, "home", return_value=self.root), \
+                patch.dict(os.environ, {"CODEX_HOME": str(self.root/".codex")}), \
+                patch.object(sys, "argv", ["setup.py", "codex"]), \
+                patch("builtins.input", side_effect=AssertionError("terminal input")), \
+                patch.object(setup.host, "find_cli", return_value=self.cli), \
+                patch.object(setup.host, "check_cli"), \
+                patch.object(setup.host, "enroll") as enroll, \
+                patch.object(setup, "probe") as probe, \
+                patch("tkinter.Tk"), \
+                patch("tkinter.messagebox.askyesno", side_effect=answers):
+            setup.main()
+            return enroll, probe
+
+    def test_codex_without_terminal(self):
+        dest = self.root/".agents/skills/glm-worker"
+        rules = self.root/".codex/AGENTS.md"
+        enroll, probe = self.run_codex([True, True, False])
+        enroll.assert_called_once()
+        probe.assert_not_called()
+        self.assertTrue(setup.check(dest))
+        self.assertEqual(rules.read_bytes(), setup.BLOCK)
+        _, probe = self.run_codex([True, True, True])
+        probe.assert_called_once_with(dest)
+        self.assertEqual(rules.read_bytes(), setup.BLOCK)
+
+    def test_codex_decline(self):
+        with self.assertRaisesRegex(SystemExit, "已取消"):
+            self.run_codex([False])
+        self.assertFalse((self.root/".agents").exists())
+
+    def test_codex_no_desktop(self):
+        with patch("tkinter.Tk", side_effect=RuntimeError), self.assertRaises(SystemExit):
+            setup.desktop_question("test")
+
 
 if __name__ == "__main__":
     unittest.main()
