@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.zip
+.env*
+cli.txt
+.glm-install.json
+*.glm-tmp

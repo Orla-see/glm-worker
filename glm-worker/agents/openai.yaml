@@ -1,0 +1,4 @@
+interface:
+  display_name: "GLM Worker"
+  short_description: "Delegate routine coding to GLM Flash and review concise results"
+  default_prompt: "Use $glm-worker for the authorized routine coding tasks and verify the results."
