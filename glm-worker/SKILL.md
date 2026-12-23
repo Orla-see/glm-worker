@@ -9,7 +9,8 @@ GPT 规划、明确验收标准、复核结果。普通搜索、统计和格式�
 
 在项目根目录运行，以下为 PowerShell 示例。按实际安装位置定位本技能目录。
 ~~~powershell
-$worker = "$HOME/.agents/skills/glm-worker/scripts/worker.py"
+$codexDir = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME ".codex" }
+$worker = Join-Path $codexDir "skills/glm-worker/scripts/worker.py"
 python -I -B -X utf8 $worker --task "列出函数名和对应职责，限 300 字" src/example.py
 python -I -B -X utf8 $worker --task "为这个纯函数编写边界测试，仅返回 Python 源码" --out work/candidate.txt src/example.py
 ~~~

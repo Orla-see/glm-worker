@@ -8,6 +8,6 @@ if errorlevel 1 (
   python.exe -I -B -X utf8 "%~dp0setup.py" install
 )
 set "rc=%errorlevel%"
-if not "%rc%"=="0" echo Check Python 3.10+ and the README if setup failed.
+if not "%rc%"=="0" echo See the message above. For missing Python install Python 3.10+ with Tcl/Tk and PATH: https://www.python.org/downloads/windows/
 pause
 exit /b %rc%

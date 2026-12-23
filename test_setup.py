@@ -86,6 +86,7 @@ class InstallTest(unittest.TestCase):
                 patch.object(setup.host, "find_cli", return_value=self.cli), \
                 patch.object(setup.host, "check_cli"), \
                 patch.object(setup.host, "enroll") as enroll, \
+                patch.object(setup.discovery, "discover", return_value=(True,"ok")), \
                 patch.object(setup, "probe") as probe, \
                 patch("tkinter.Tk"), \
                 patch("tkinter.messagebox.askyesno", side_effect=answers):
@@ -93,7 +94,7 @@ class InstallTest(unittest.TestCase):
             return enroll, probe
 
     def test_codex_without_terminal(self):
-        dest = self.root/".agents/skills/glm-worker"
+        dest = self.root/".codex/skills/glm-worker"
         rules = self.root/".codex/AGENTS.md"
         enroll, probe = self.run_codex([True, True, False])
         enroll.assert_called_once()
@@ -112,6 +113,59 @@ class InstallTest(unittest.TestCase):
     def test_codex_no_desktop(self):
         with patch("tkinter.Tk", side_effect=RuntimeError), self.assertRaises(SystemExit):
             setup.desktop_question("test")
+
+
+    def test_exact_enabled_path(self):
+        entry = {"name":"glm-worker", "enabled":True, "path":str(self.dest/"SKILL.md")}
+        def result():
+            return setup.discovery.evaluate([{"skills":[entry]}], self.dest)[0]
+        self.assertIs(result(), True)
+        entry["enabled"] = False
+        self.assertIs(result(), False)
+        entry.update(enabled=True, path=str(self.root/"other/SKILL.md"))
+        self.assertIs(result(), False)
+
+    def test_no_cli(self):
+        with patch.object(setup.discovery, "executable", return_value=None):
+            self.assertIsNone(setup.discovery.discover(self.dest)[0])
+
+    def test_timeout(self):
+        with patch.object(setup.discovery, "executable", return_value=self.cli), \
+                patch.object(setup.discovery, "query", side_effect=setup.subprocess.TimeoutExpired("codex",20)):
+            self.assertIsNone(setup.discovery.discover(self.dest)[0])
+
+    def test_failed_discovery(self):
+        self.install()
+        with patch.object(setup.discovery, "discover", return_value=(False,"missing")), \
+                patch.object(setup, "probe") as probe, self.assertRaises(SystemExit):
+            setup.verify(self.dest, lambda *args:False, False)
+        probe.assert_not_called()
+        self.assertTrue(setup.check(self.dest))
+
+    def test_migration(self):
+        legacy = self.root/".agents/skills/glm-worker"
+        rules = self.root/".codex/AGENTS.md"
+        setup.update(legacy, rules, self.cli, True)
+        self.run_codex([True, True, False])
+        self.assertFalse(legacy.exists())
+        self.assertTrue(setup.check(self.root/".codex/skills/glm-worker"))
+        self.assertEqual(rules.read_bytes(), setup.BLOCK)
+
+    def test_keep_custom_legacy(self):
+        legacy = self.root/".agents/skills/glm-worker"
+        setup.update(legacy, self.rules, self.cli, False)
+        (legacy/"notes.md").write_text("keep")
+        with self.assertRaises(SystemExit):
+            self.run_codex([True, False])
+        self.assertTrue((legacy/"notes.md").exists())
+
+    def test_failed_model(self):
+        self.install()
+        with patch.object(setup.discovery, "discover", return_value=(True,"ok")), \
+                patch.object(setup,"probe",side_effect=setup.subprocess.CalledProcessError(1, "probe")), \
+                self.assertRaises(SystemExit):
+            setup.verify(self.dest, lambda *args:True, True)
+        self.assertTrue(setup.check(self.dest))
 
 
 if __name__ == "__main__":

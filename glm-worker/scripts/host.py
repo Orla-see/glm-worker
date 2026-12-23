@@ -80,7 +80,7 @@ def find_cli():
             path = folder / suffix
             if path.is_file():
                 return path.resolve()
-    raise SystemExit("未找到 claude.exe。请按 README 安装 Claude Code，重开终端后再试。")
+    raise SystemExit("未找到 claude.exe。请从 https://code.claude.com/docs/en/setup 安装官方 Claude Code，重开终端运行 claude --version 后重试。")
 
 
 def check_cli(path):

@@ -10,6 +10,8 @@ ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "glm-worker"
 sys.path.insert(0, str(SOURCE / "scripts"))
 import host
+sys.path.insert(0, str(ROOT))
+import discovery
 
 FILES = ("SKILL.md", "agents/openai.yaml", "scripts/worker.py", "scripts/host.py")
 MARK = b"<!-- glm-worker:begin -->"
@@ -124,38 +126,83 @@ def probe(dest):
                    check=True)
 
 
+def verify(dest, ask, default):
+    if not check(dest):
+        sys.exit("技能文件不存在，请重新运行 install.cmd。")
+    print("[1/3] 技能文件：校验通过", dest, flush=True)
+    status, detail = discovery.discover(dest)
+    label = {True: "通过", False: "未通过", None: "未验证"}[status]
+    print("[2/3] Codex 识别：" + label + "。" + detail, flush=True)
+    failed = status is False
+    if ask("是否向智谱发送无文件算术测试？会消耗少量额度。", default):
+        try:
+            probe(dest)
+        except (OSError, subprocess.SubprocessError):
+            print("[3/3] 模型连接：失败。检查套餐密钥、网络和 Claude Code 版本。")
+            failed = True
+        else:
+            print("[3/3] 模型连接：通过。")
+    else:
+        print("[3/3] 模型连接：已跳过，未验证。")
+    if failed:
+        sys.exit("文件已保留，请排查未通过的项目后运行 doctor.cmd。")
+    print("请新开 Codex 会话，输入 $glm-worker 试用。")
+
+
+def migrate(legacy, dest):
+    check(legacy)
+    allowed = set(FILES) | {"cli.txt", ".glm-install.json", "agents", "scripts"}
+    if any(p.relative_to(legacy).as_posix() not in allowed or p.resolve() != p.absolute()
+           for p in legacy.rglob("*")):
+        sys.exit("旧目录包含额外文件或链接，已保留原目录。请先检查并备份。")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if legacy.drive.lower() != dest.drive.lower():
+        sys.exit("无法跨盘迁移，旧版已保留。请备份后用旧版卸载程序移除旧技能再安装。")
+    legacy.rename(dest)
+
+
 def main():
     if sys.platform != "win32" or sys.version_info < (3, 10):
-        sys.exit("需要 Windows 和 Python 3.10 或更新版本。")
-    dest = Path.home()/".agents/skills/glm-worker"
+        sys.exit("需要 Windows 和 Python 3.10+（含 Tcl/Tk）：https://www.python.org/downloads/windows/")
+    legacy = Path.home()/".agents/skills/glm-worker"
     home = Path(os.environ.get("CODEX_HOME") or Path.home()/".codex").resolve()
+    dest = home/"skills/glm-worker"
     rules = home/"AGENTS.md"
+    upgrading = legacy.exists() and legacy.resolve() != dest.resolve()
+    if upgrading and dest.exists():
+        sys.exit("发现两处同名技能，未改动任何文件。请检查 .agents/skills 和 CODEX_HOME/skills。")
+    current = legacy if upgrading else dest
     mode = sys.argv[1] if len(sys.argv) == 2 else ""
     if mode == "uninstall":
         if yes("删除本工具安装的文件和原样分工段？"):
-            uninstall(dest, rules)
+            uninstall(current, rules)
         return
     if mode == "doctor":
-        if not check(dest):
+        if not check(current):
             sys.exit("技能未安装。")
-        cli = Path((dest/"cli.txt").read_text(encoding="utf-8"))
+        cli = Path((current/"cli.txt").read_text(encoding="utf-8"))
         print("Claude Code 路径", cli)
-        host.check_cli(cli)
+        if not cli.is_file():
+            print("Claude Code 路径已失效，请重新运行 install.cmd。")
+        else:
+            host.check_cli(cli)
         print("普通凭据", "已配置" if host.read_key() else "未配置")
         print("全局分工段", "已配置" if rules.exists() and BLOCK in rules.read_bytes() else "未配置")
-        if yes("向智谱发送无文件算术测试，消耗少量额度？"):
-            probe(dest)
+        verify(current, yes, False)
         return
     if mode not in ("install", "codex"):
         sys.exit("install | codex | doctor | uninstall")
-    legacy = home/"skills/glm-worker"
-    if legacy.exists() and legacy.resolve() != dest.resolve():
-        sys.exit("发现另一份同名技能，请先备份并将旧版移出技能目录：" + str(legacy))
-    old = check(dest)
+    old = check(current)
+    try:
+        import tkinter
+    except ImportError:
+        sys.exit("缺少 Tkinter。请修改 Python 安装，勾选 Tcl/Tk 和 IDLE，再重新运行。")
     cli = host.find_cli()
     print("安装位置", dest, "\n检测到 Claude Code", cli)
     ask = desktop_question if mode == "codex" else yes
     heading = "更新已有技能" if old else "安装技能"
+    if upgrading:
+        heading = f"迁移并更新旧版 {legacy} "
     if not ask(f"{heading}到 {dest}\n\nClaude Code 程序\n{cli}\n\n确认程序可信，并允许它使用你的智谱套餐凭据？"):
         sys.exit("已取消。")
     host.check_cli(cli)
@@ -164,14 +211,16 @@ def main():
         print("存在 AGENTS.override.md，可能优先加载该文件，请手动核对。")
     auto = ask("允许在全局 AGENTS.md 启用自动分工，将获准的编程片段发给国内智谱？\n选择否只保留手动调用，并移除此安装器的自动分工段。",
                bool(old and rules.exists() and BLOCK in rules.read_bytes()))
-    update(dest, rules, cli, auto)
-    check(dest)
+    if upgrading:
+        migrate(legacy, dest)
+    try:
+        update(dest, rules, cli, auto)
+    except (Exception, SystemExit):
+        if upgrading and not legacy.exists():
+            dest.rename(legacy)
+        raise
     print("自动分工规则段已写入" if auto else "未启用本安装器的自动分工规则")
-    print("安装完成。请新开 Codex 会话，输入 $glm-worker 使用。")
-    if ask("安装已完成。向智谱发送无文件算术测试，消耗少量额度？", True):
-        probe(dest)
-    else:
-        print("跳过联网测试，尚未验证模型连接。")
+    verify(dest, ask, True)
 
 
 if __name__ == "__main__":
@@ -179,6 +228,8 @@ if __name__ == "__main__":
         main()
     except (KeyboardInterrupt, EOFError):
         sys.exit("操作已取消。")
+    except subprocess.TimeoutExpired:
+        sys.exit("Claude Code 版本检查超时。请运行 claude --version 检查本机安装。")
     except subprocess.CalledProcessError:
         sys.exit("自检未通过。请检查套餐、网络和 Claude Code 版本。")
     except Exception as exc:
